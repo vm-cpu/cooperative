@@ -17,7 +17,7 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.7.0",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.14.0",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "prettier": "^3.9.10",
     "vitest": "^4.1.12",
@@ -26,11 +26,13 @@
   "allowScripts": {
     "esbuild@0.28.1": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20260815.1": true,
-    "workerd@1.20261110.1": true
+    "workerd@1.20261129.1": true
   },
   "type": "module",
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "ws": "^8.22.3"
   }
 }
