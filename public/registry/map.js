@@ -37,7 +37,7 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl, openGar
         (row) =>
           `<a class="button quiet" href="${rowUrl(row).replaceAll("&", "&amp;")}">Ряд ${row}</a>`,
       )
-      .join("")}</div><p>Ряд 4 умовний. Його номери й розташування орієнтовні.</p></section>
+      .join("")}</div></section>
     <section class="map-garage-panel" aria-label="Картка гаража" tabindex="-1" hidden></section></div></div>
     <p class="map-disclaimer">Чернетка за фото паперового плану. Розміри приблизні. Номери зі знаком «?» та межі потребують звірки. Власники у картках вигадані.</p>`;
   const viewport = host.querySelector(".map-viewport");
@@ -105,7 +105,7 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl, openGar
     const match =
       rowMatch && (garage ? matchingIds.has(garage.id) : !needsRegistry && (!query || directMatch));
     const group = node("g", {
-      class: `map-cell${lastCell === cell.id ? " selected" : ""}${cell.row === "4" ? " provisional" : ""}${cell.number === null ? " uncertain" : ""}${hasFilter && match ? " match" : ""}${hasFilter && !match ? " dimmed" : ""}`,
+      class: `map-cell${lastCell === cell.id ? " selected" : ""}${cell.number === null ? " uncertain" : ""}${hasFilter && match ? " match" : ""}${hasFilter && !match ? " dimmed" : ""}`,
       tabindex: garageNodes.length === 0 ? 0 : -1,
       role: "button",
       "aria-label":

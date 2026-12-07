@@ -220,7 +220,6 @@ function mapRowPage(params, pages, page) {
     .join('<p class="muted">Інша сторона ряду</p>');
   return `<a class="back" href="${escape(url("garages", { ...Object.fromEntries(params), section: null, part: null, slot: null }))}">До карти</a>
     <h2>Ряд ${row} · Частина ${page + 1} із ${pages.length}</h2>
-    ${row === "4" ? "<p>Умовний ряд. Розташування та номери орієнтовні.</p>" : ""}
     ${lanes}<div class="map-controls">${page > 0 ? `<a class="button quiet" href="${escape(linkTo(page - 1))}">Попередня</a>` : ""}
     ${page + 1 < pages.length ? `<a class="button quiet" href="${escape(linkTo(page + 1))}">Наступна</a>` : ""}</div>
     <label>Перейти до частини<select data-map-part>${pages.map((_, i) => `<option value="${escape(linkTo(i))}" ${i === page ? "selected" : ""}>Частина ${i + 1}</option>`).join("")}</select></label>`;
