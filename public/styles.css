@@ -1214,9 +1214,33 @@ label {
   gap: 1rem;
   align-items: start;
 }
+.map-sidebar {
+  min-width: 0;
+}
+.map-garage-panel {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: white;
+  padding: 0.65rem;
+}
+.map-garage-panel .garage-details {
+  margin: 0;
+}
+.map-garage-panel .heading {
+  display: block;
+}
 @media (min-width: 1100px) {
+  .map-sidebar {
+    position: sticky;
+    top: calc(var(--directory-height, 0px) + 0.5rem);
+  }
+  .map-garage-panel {
+    max-height: calc(100dvh - var(--directory-height, 0px) - 1rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
   .map-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.45fr);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.55fr);
   }
   .map-layout .map-selector {
     margin: 0;
@@ -1224,6 +1248,12 @@ label {
 }
 
 @media (max-height: 300px) {
+  .map-sidebar {
+    position: static;
+  }
+  .map-garage-panel {
+    max-height: none;
+  }
   :root {
     scroll-padding-top: 0;
   }

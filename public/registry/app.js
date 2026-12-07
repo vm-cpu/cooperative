@@ -246,9 +246,8 @@ function listPage(view, params) {
       return;
     }
     const matches = filterGarages(data, values);
-    renderMap(results, data, values, matches, cellUrl, (row) =>
-      url("garages", { ...values, mode: "map", section: row }),
-    );
+    const rowUrl = (row) => url("garages", { ...values, mode: "map", section: row });
+    renderMap(results, data, values, matches, cellUrl, rowUrl, openMapGarage);
     if (values.q) results.insertAdjacentHTML("afterbegin", garageResults(values));
   };
   screen.innerHTML =
@@ -419,20 +418,36 @@ function billingPage(view, params) {
   update();
 }
 
-function garagePage(id, params) {
+function openMapGarage(garage, panel, close) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "quiet";
+  button.textContent = "Закрити картку";
+  button.addEventListener("click", close);
+  garagePage(garage.id, new URLSearchParams(), panel);
+  panel.prepend(button);
+  panel.scrollTop = 0;
+  panel.focus({ preventScroll: true });
+  const top = panel.getBoundingClientRect().top;
+  if (top < directory.getBoundingClientRect().bottom || top >= window.innerHeight) {
+    panel.scrollIntoView({ block: "start" });
+  }
+}
+
+function garagePage(id, params, host = screen) {
   const g = data.garages.find((g) => g.id === id);
   if (!g) return missingPage();
   const allIssues = qualityIssues(data);
   const canEditReadings = isConfirmedGarage(g, allIssues);
   function mountGarageSections() {
-    const overview = screen.querySelector("[data-garage-overview]");
+    const overview = host.querySelector("[data-garage-overview]");
     function updateOverview() {
       renderGarageOverview(overview, g, data.ownerById.get(g.ownerId), escape);
     }
     overview.addEventListener("click", (event) => {
       const category = event.target.dataset.openGarageCategory;
       if (!category) return;
-      const summary = [...screen.querySelectorAll(".garage-category > summary")].find(
+      const summary = [...host.querySelectorAll(".garage-category > summary")].find(
         (heading) => heading.textContent === category,
       );
       summary.parentElement.open = true;
@@ -440,18 +455,18 @@ function garagePage(id, params) {
       summary.scrollIntoView({ block: "start" });
     });
     renderGaragePeople(
-      screen.querySelector("[data-garage-people]"),
+      host.querySelector("[data-garage-people]"),
       data,
       g,
       (ownerId) => detailUrl("owner", ownerId),
       escape,
       updateOverview,
     );
-    const meter = screen.querySelector("[data-garage-meter]");
-    const contributions = screen.querySelector("[data-garage-contributions]");
-    const electricityPayments = screen.querySelector("[data-garage-electricity-payments]");
-    const receipts = screen.querySelector("[data-garage-receipts]");
-    renderMeterDetailsEditor(screen.querySelector("[data-meter-details]"), id, escape);
+    const meter = host.querySelector("[data-garage-meter]");
+    const contributions = host.querySelector("[data-garage-contributions]");
+    const electricityPayments = host.querySelector("[data-garage-electricity-payments]");
+    const receipts = host.querySelector("[data-garage-receipts]");
+    renderMeterDetailsEditor(host.querySelector("[data-meter-details]"), id, escape);
     function updatePayments() {
       if (contributions) renderGarageContributions(contributions, id, escape);
       if (electricityPayments) renderGarageElectricityPayments(electricityPayments, g, escape);
@@ -465,21 +480,23 @@ function garagePage(id, params) {
     (c) => c.row === g.row && c.number !== null && findRegistryGarage(data, c)?.id === g.id,
   );
   const header =
-    `<div class="garage-card-nav">${backLink(params)}${showInRowLink(cell)}</div>` +
-    title(
-      `Гараж ${label(g)}`,
-      g.provisional
-        ? "Умовний ряд · Номер і розташування орієнтовні"
-        : "Картка гаража · Вигадані дані",
-    );
+    host !== screen
+      ? `<div class="heading"><h2>Гараж ${label(g)}</h2><a class="button quiet" href="${escape(detailUrl("garage", id))}">Відкрити окремо</a></div>`
+      : `<div class="garage-card-nav">${backLink(params)}${showInRowLink(cell)}</div>` +
+        title(
+          `Гараж ${label(g)}`,
+          g.provisional
+            ? "Умовний ряд · Номер і розташування орієнтовні"
+            : "Картка гаража · Вигадані дані",
+        );
   if (garageExamples.has(id)) {
-    screen.innerHTML = `<div class="details garage-details">${header}<div id="garage-example"></div></div>`;
-    renderGarageExample(screen.querySelector("#garage-example"));
+    host.innerHTML = `<div class="details garage-details">${header}<div id="garage-example"></div></div>`;
+    renderGarageExample(host.querySelector("#garage-example"));
     mountGarageSections();
     return;
   }
   const issues = allIssues.filter((i) => i.kind !== "owner" && i.garageIds.includes(id));
-  screen.innerHTML = `<div class="details garage-details">${header}<div data-garage-overview></div><section class="panel"><h2>Про гараж</h2><dl><dt>Ряд</dt><dd>${escape(g.row || "Не вказано")}</dd><dt>Номер боксу</dt><dd>${escape(g.number || "Не вказано")}</dd><dt>Тип</dt><dd>${g.type === "technical" ? "Технічний бокс" : "Гараж"}</dd><dt>ID запису</dt><dd>${escape(g.id)}</dd></dl></section>
+  host.innerHTML = `<div class="details garage-details">${header}<div data-garage-overview></div><section class="panel"><h2>Про гараж</h2><dl><dt>Ряд</dt><dd>${escape(g.row || "Не вказано")}</dd><dt>Номер боксу</dt><dd>${escape(g.number || "Не вказано")}</dd><dt>Тип</dt><dd>${g.type === "technical" ? "Технічний бокс" : "Гараж"}</dd><dt>ID запису</dt><dd>${escape(g.id)}</dd></dl></section>
     <div class="garage-categories">
       ${garageCategory("Власник і орендар", "<div data-garage-people></div>")}
       ${issues.length ? `<section class="notice"><h2>Потрібно перевірити</h2><ul>${issues.map((i) => `<li>${escape(issueLabels[i.kind])}</li>`).join("")}</ul></section>` : ""}
