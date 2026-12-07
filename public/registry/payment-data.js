@@ -78,12 +78,38 @@ function garageEntryHistory(kind, id, examples = []) {
   }
 }
 
-export function garageReceiptHistory(id) {
+function exampleReceipts(id) {
   const example = garageExamples.get(id);
-  const examples = Object.keys(receiptPurposes).flatMap((purpose) =>
+  return Object.keys(receiptPurposes).flatMap((purpose) =>
     (example?.[purpose] ?? []).map((item) => ({ ...item, purpose })),
   );
-  return garageEntryHistory("receipts", id, examples);
+}
+
+export function garageReceiptHistory(id) {
+  const examples = exampleReceipts(id);
+  try {
+    const entries = new Map(examples.map((item) => [item.receipt, item]));
+    for (const item of storedEntries("receipts", id)) entries.set(item.receipt, item);
+    return {
+      available: true,
+      entries: [...entries.values()].reverse().sort((a, b) => b.date.localeCompare(a.date)),
+    };
+  } catch {
+    return { available: false, entries: examples.sort((a, b) => b.date.localeCompare(a.date)) };
+  }
+}
+
+export function updateGarageReceipt(id, receipt, fields) {
+  const entries = storedEntries("receipts", id);
+  const previous =
+    entries.find((item) => item.receipt === receipt) ??
+    exampleReceipts(id).find((item) => item.receipt === receipt);
+  if (!previous) throw new Error("Receipt not found");
+  const updated = { ...fields, receipt };
+  localStorage.setItem(
+    storageKey("receipts", id),
+    JSON.stringify([...entries.filter((item) => item.receipt !== receipt), updated]),
+  );
 }
 
 export function garagePaymentHistory(purpose, id) {
@@ -98,9 +124,42 @@ export function garagePaymentHistory(purpose, id) {
   };
 }
 
+// Demo balances cover unpaid dues after paidThrough and through November 2026.
+export function contributionDebt(id) {
+  const example = garageExamples.get(id);
+  if (!example) return null;
+  const monthIndex = (date) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+  const first = monthIndex(example.paidThrough) + 1;
+  const last = monthIndex("2026-11");
+  const coveredAmount = (entry, firstMonth) => {
+    const range = entry.period.split(separator).map(monthIndex);
+    const start = range[0],
+      end = range.at(-1);
+    const overlap = Math.max(0, Math.min(end, last) - Math.max(start, firstMonth) + 1);
+    return Math.round((entry.amount * overlap) / (end - start + 1));
+  };
+  try {
+    const originals = new Map(exampleReceipts(id).map((entry) => [entry.receipt, entry]));
+    let paid = 0;
+    for (const entry of storedEntries("receipts", id)) {
+      const original = originals.get(entry.receipt);
+      if (original?.purpose === "contributions") paid -= coveredAmount(original, 0);
+      if (entry.purpose === "contributions") paid += coveredAmount(entry, original ? 0 : first);
+    }
+    for (const entry of storedEntries("contributions", id)) paid += coveredAmount(entry, first);
+    return Math.max(0, example.debt - paid);
+  } catch {
+    return null;
+  }
+}
+
 export function saveGarageReceipt(id, entry) {
   const entries = storedEntries("receipts", id);
-  const receipt = `ДЕМО-${String(entries.length + 1).padStart(3, "0")}`;
+  const lastNumber = Math.max(
+    0,
+    ...entries.map((item) => Number(item.receipt.match(/^ДЕМО-(\d+)$/)?.[1]) || 0),
+  );
+  const receipt = `ДЕМО-${String(lastNumber + 1).padStart(3, "0")}`;
   localStorage.setItem(
     storageKey("receipts", id),
     JSON.stringify([...entries, { ...entry, receipt }]),
