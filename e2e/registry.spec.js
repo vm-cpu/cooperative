@@ -8,6 +8,13 @@ for (const width of [320, 375, 768, 1280])
     await page.screenshot({ path: `test-results/registry-${width}.png`, fullPage: true });
     await page.getByLabel("Номер гаража або ім’я людини").fill("1-01");
     await page.getByRole("link", { name: "Відкрити картку гаража 1-01", exact: true }).click();
+    if (width >= 1100) {
+      const card = page.getByRole("region", { name: "Картка гаража" });
+      await expect(card.getByRole("heading", { name: "Гараж 1-01", exact: true })).toBeVisible();
+      const listBounds = await page.locator(".record-list").boundingBox();
+      expect((await card.boundingBox()).x).toBeGreaterThan(listBounds.x + listBounds.width);
+      await card.getByRole("link", { name: "Відкрити окремо" }).click();
+    }
     await page.getByText("Власник і орендар", { exact: true }).click();
     await page.getByRole("link", { name: "Відкрити картку власника", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Гаражі власника" })).toBeVisible();
@@ -45,7 +52,7 @@ for (const target of ["list", "card"]) {
     await page.goto("/#garages?q=1-01&row=1");
     await expect(page.locator("#search")).toHaveValue("1-01");
     if (target === "card") {
-      await page.getByRole("link", { name: "Відкрити картку гаража 1-01", exact: true }).click();
+      await page.getByRole("link", { name: "Гараж 1-01", exact: true }).click();
       await expect(page.locator("h1")).toHaveText("Гараж 1-01");
     }
     const before = page.url();
