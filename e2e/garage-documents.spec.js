@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
 
 test("garage document name and replacement image persist in the demo", async ({ page }) => {
