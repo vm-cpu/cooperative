@@ -13,8 +13,16 @@ test("map and list retain query, uniquely matched garage opens and returns to ma
   const cameraBefore = await world.getAttribute("transform");
   const cell = page.getByRole("button", { name: "Гараж 1-1", exact: true });
   await cell.click();
-  await expect(page.locator("h1")).toHaveText("Гараж 1-01");
-  await page.getByRole("link", { name: "Повернутися до мапи" }).click();
+  const panel = page.getByRole("region", { name: "Картка гаража" });
+  await expect(panel.getByRole("heading", { name: "Гараж 1-01" })).toBeVisible();
+  const mapBounds = await page.locator(".map-viewport").boundingBox();
+  const panelBounds = await panel.boundingBox();
+  expect(panelBounds.x).toBeGreaterThanOrEqual(mapBounds.x + mapBounds.width);
+  expect(panelBounds.y).toBeGreaterThanOrEqual(
+    await page.locator(".directory-panel").evaluate((el) => el.getBoundingClientRect().bottom),
+  );
+  await page.getByRole("button", { name: "Закрити картку" }).click();
+  await expect(panel).toBeHidden();
   await expect(world).toHaveAttribute("transform", cameraBefore);
   await expect(page.locator(".map-viewport")).toBeVisible();
   await page.getByRole("link", { name: "Список", exact: true }).click();
@@ -178,4 +186,41 @@ test("a row page opens the shared garage card and restores its part", async ({ p
   await expect(page.locator("h1")).toHaveText("Гараж 1-10");
   await page.getByRole("link", { name: "Повернутися до мапи" }).click();
   await expect(page.getByRole("searchbox")).toHaveValue("Прикладенко");
+});
+
+test("wheel and two-finger gestures change the map scale without opening a garage", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#garages?mode=map");
+  const viewport = page.locator(".map-viewport");
+  await viewport.scrollIntoViewIfNeeded();
+  const world = viewport.locator("svg > g");
+  const initial = await world.getAttribute("transform");
+  const bounds = await viewport.boundingBox();
+  const x = Math.round(bounds.x + bounds.width / 2);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -400);
+  await expect(world).not.toHaveAttribute("transform", initial);
+  const beforePinch = await world.getAttribute("transform");
+  const client = await context.newCDPSession(page);
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [
+      { x: x - 20, y, id: 0 },
+      { x: x + 20, y, id: 1 },
+    ],
+  });
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [
+      { x: x - 60, y, id: 0 },
+      { x: x + 60, y, id: 1 },
+    ],
+  });
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(world).not.toHaveAttribute("transform", beforePinch);
+  await expect(page.getByRole("region", { name: "Картка гаража" })).toBeHidden();
 });

@@ -21,15 +21,15 @@ function node(name, attributes = {}, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
-export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
+export function renderMap(host, data, filters, matches, cellUrl, rowUrl, openGarage) {
   disposeMap();
   host.innerHTML = `<div class="map-controls" aria-label="Керування картою">
     <button type="button" data-map="in">Збільшити</button><button type="button" data-map="out">Зменшити</button>
     <button type="button" data-map="left">↶ Ліворуч</button><button type="button" data-map="right">Праворуч ↷</button>
     <button type="button" data-map="reset">Початковий вигляд</button>
-    </div><p class="map-help">КПП — зі сторони в’їзду. Перетягніть карту або використайте клавіші зі стрілками. «?» — номер уточнюється.</p>
+    </div><p class="map-help">КПП — зі сторони в’їзду. Перетягніть карту або використайте стрілки. Масштаб змінюється колесом миші або двома пальцями. «?» — номер уточнюється.</p>
     <div class="map-layout"><div class="map-viewport" tabindex="0" role="region" aria-label="Карта кооперативу. Стрілки пересувають карту, плюс і мінус змінюють масштаб."></div>
-    <section class="map-selector"><h2>Обрати ряд</h2><div class="map-row-buttons">${[
+    <div class="map-sidebar"><section class="map-selector"><h2>Обрати ряд</h2><div class="map-row-buttons">${[
       ...new Set(planCells.map((c) => c.row)),
     ]
       .sort((a, b) => a - b)
@@ -37,7 +37,8 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
         (row) =>
           `<a class="button quiet" href="${rowUrl(row).replaceAll("&", "&amp;")}">Ряд ${row}</a>`,
       )
-      .join("")}</div><p>Ряд 4 умовний. Його номери й розташування орієнтовні.</p></section></div>
+      .join("")}</div><p>Ряд 4 умовний. Його номери й розташування орієнтовні.</p></section>
+    <section class="map-garage-panel" aria-label="Картка гаража" tabindex="-1" hidden></section></div></div>
     <p class="map-disclaimer">Чернетка за фото паперового плану. Розміри приблизні. Номери зі знаком «?» та межі потребують звірки. Власники у картках вигадані.</p>`;
   const viewport = host.querySelector(".map-viewport");
   const svg = node("svg", {
@@ -52,7 +53,20 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
   let zoom = 1;
   let panX = 0;
   let panY = 0;
+  const pointers = new Map();
+  const selector = host.querySelector(".map-selector");
+  const panel = host.querySelector(".map-garage-panel");
+  let selection;
   let drag;
+  const closeGarage = () => {
+    panel.hidden = true;
+    panel.replaceChildren();
+    selector.hidden = false;
+    selection?.focus({ preventScroll: true });
+  };
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeGarage();
+  });
   let dragged = false;
   let panFrame = null;
   try {
@@ -69,9 +83,18 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
   );
   const labels = [];
   const garageNodes = [];
-  function choose(cell) {
+  function choose(cell, garage, group) {
     lastCell = cell.id;
-    location.hash = cellUrl(cell);
+    if (!garage) {
+      location.hash = cellUrl(cell);
+      return;
+    }
+    selection = group;
+    viewport.querySelector(".map-cell.selected")?.classList.remove("selected");
+    group.classList.add("selected");
+    selector.hidden = true;
+    panel.hidden = false;
+    openGarage(garage, panel, closeGarage);
   }
   for (const cell of planCells) {
     const garage = findRegistryGarage(data, cell);
@@ -107,7 +130,7 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
     group.append(label);
     labels.push({ element: label, x: cell.x, y: cell.y });
     group.addEventListener("click", () => {
-      if (!dragged) choose(cell);
+      if (!dragged) choose(cell, garage, group);
     });
     group.addEventListener("focus", () => {
       for (const item of garageNodes)
@@ -125,7 +148,7 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
       }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        choose(cell);
+        choose(cell, garage, group);
       }
     });
     world.append(group);
@@ -259,18 +282,62 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
       action("out");
     }
   });
+  function gesture() {
+    const [first, second] = pointers.values();
+    if (!second) return { x: first.x, y: first.y, distance: 0 };
+    return {
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2,
+      distance: Math.hypot(first.x - second.x, first.y - second.y),
+    };
+  }
+  function zoomAround(next, from, to = from) {
+    const bounds = viewport.getBoundingClientRect();
+    const centerX = bounds.left + viewport.clientLeft + width / 2;
+    const centerY = bounds.top + viewport.clientTop + height / 2;
+    const oldZoom = zoom;
+    zoom = Math.min(20, Math.max(1, next));
+    const ratio = zoom / oldZoom;
+    panX = to.x - centerX - (from.x - centerX - panX) * ratio;
+    panY = to.y - centerY - (from.y - centerY - panY) * ratio;
+    update();
+  }
+  viewport.addEventListener(
+    "wheel",
+    (event) => {
+      if (event.ctrlKey || event.deltaY === 0) return;
+      event.preventDefault();
+      const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
+      const factor = Math.exp((-event.deltaY * units) / 450);
+      zoomAround(zoom * factor, { x: event.clientX, y: event.clientY });
+    },
+    { passive: false },
+  );
   viewport.addEventListener("pointerdown", (event) => {
-    // Native focus on a zoomed SVG child can scroll the clipped viewport itself.
-    // Keep panning exclusively in the camera transform and focus without scrolling.
+    if (event.button !== 0 || pointers.size === 2) return;
+    // Keep native focus from scrolling the zoomed SVG.
     event.preventDefault();
     viewport.focus({ preventScroll: true });
-    dragged = false;
-    drag = { x: event.clientX, y: event.clientY, panX, panY };
+    if (!pointers.size) dragged = false;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    drag = { ...gesture(), panX, panY };
+    if (pointers.size === 2) {
+      dragged = true;
+      for (const id of pointers.keys()) viewport.setPointerCapture(id);
+    }
   });
   viewport.addEventListener("pointermove", (event) => {
-    if (!drag) return;
-    const dx = event.clientX - drag.x,
-      dy = event.clientY - drag.y;
+    if (!pointers.has(event.pointerId)) return;
+    const previous = gesture();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const current = gesture();
+    if (pointers.size === 2) {
+      const ratio = previous.distance > 0 ? current.distance / previous.distance : 1;
+      zoomAround(zoom * ratio, previous, current);
+      return;
+    }
+    const dx = current.x - drag.x;
+    const dy = current.y - drag.y;
     if (!dragged && Math.hypot(dx, dy) > 6) {
       dragged = true;
       viewport.setPointerCapture(event.pointerId);
@@ -286,17 +353,19 @@ export function renderMap(host, data, filters, matches, cellUrl, rowUrl) {
       }
     }
   });
-  viewport.addEventListener("pointerup", () => {
-    drag = null;
+  function releasePointer(event) {
+    if (!pointers.delete(event.pointerId)) return;
+    drag = pointers.size ? { ...gesture(), panX, panY } : null;
     if (panFrame !== null) {
       cancelAnimationFrame(panFrame);
       panFrame = null;
       updatePosition();
     }
-  });
-  viewport.addEventListener("pointercancel", () => {
-    drag = null;
-    dragged = false;
+  }
+  viewport.addEventListener("pointerup", releasePointer);
+  viewport.addEventListener("pointercancel", releasePointer);
+  viewport.addEventListener("lostpointercapture", (event) => {
+    if (event.target === viewport) releasePointer(event);
   });
   const visibleMatches = garageNodes.filter((g) => g.match && g.cell.number !== null);
   const search = JSON.stringify([
