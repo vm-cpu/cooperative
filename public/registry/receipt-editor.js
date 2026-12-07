@@ -1,15 +1,21 @@
-import { parseCalendarDate } from "./dates.js";
+import { formatCalendarDate, parseCalendarDate } from "./dates.js";
 import { readMeterDetails } from "./meter-details.js";
-import { parseAmount, parsePeriod, receiptPurposes, saveGarageReceipt } from "./payment-data.js";
+import {
+  parseAmount,
+  parsePeriod,
+  receiptPurposes,
+  saveGarageReceipt,
+  updateGarageReceipt,
+} from "./payment-data.js";
 
-export function renderReceiptEditor(host, id, onSave) {
+export function renderReceiptEditor(host, id, onSave, existing) {
   const purposes = Object.entries(receiptPurposes)
     .map(([value, label]) => `<option value="${value}">${label}</option>`)
     .join("");
   host.innerHTML = `
     <details class="garage-form">
-      <summary>Створити квитанцію</summary>
-      <form aria-label="Нова квитанція">
+      <summary>${existing ? "Змінити дані квитанції" : "Створити квитанцію"}</summary>
+      <form aria-label="${existing ? "Редагувати квитанцію" : "Нова квитанція"}">
         <p class="muted">Дата у форматі ДД.ММ.РРРР. Період — один місяць (11.2026) або діапазон (11.2025 - 11.2026).</p>
         <div class="garage-form-fields">
           <label>За що<select name="purpose" aria-label="За що" aria-required="true">
@@ -29,7 +35,19 @@ export function renderReceiptEditor(host, id, onSave) {
   const summary = disclosure.querySelector("summary");
   const error = editor.querySelector("[data-payment-error]");
   const status = host.querySelector("[data-payment-status]");
+  if (existing) {
+    disclosure.open = true;
+    editor.elements.purpose.value = existing.purpose;
+    editor.elements.date.value = formatCalendarDate(existing.date);
+    editor.elements.amount.value = (existing.amount / 100).toFixed(2).replace(".", ",");
+    editor.elements.period.value = existing.period.replace(/(\d{4})-(\d{2})/g, "$2.$1");
+    editor.elements.purpose.focus();
+  }
   function closeForm() {
+    if (existing) {
+      onSave(false);
+      return;
+    }
     editor.reset();
     error.textContent = "";
     disclosure.open = false;
@@ -67,14 +85,18 @@ export function renderReceiptEditor(host, id, onSave) {
 
     try {
       const meter = purpose === "electricity" ? readMeterDetails(id) : null;
-      saveGarageReceipt(id, { date, amount, period, purpose, ...meter });
+      const fields = { date, amount, period, purpose, ...meter };
+      if (existing) updateGarageReceipt(id, existing.receipt, fields);
+      else saveGarageReceipt(id, fields);
     } catch {
       error.textContent = "Не вдалося зберегти запис. Перевірте налаштування браузера.";
       return;
     }
-    closeForm();
-    status.textContent = "Квитанцію збережено в історії.";
-    onSave();
+    if (!existing) {
+      closeForm();
+      status.textContent = "Квитанцію збережено в історії.";
+    }
+    onSave(true);
   }
 
   // The demo preview may block native submission while allowing button clicks.

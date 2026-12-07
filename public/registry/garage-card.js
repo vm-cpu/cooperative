@@ -1,5 +1,5 @@
 import { garageExamples } from "./garage-examples.js";
-import { garagePaymentHistory, money, periodLabel } from "./payment-data.js";
+import { contributionDebt, garagePaymentHistory, money, periodLabel } from "./payment-data.js";
 
 import { formatCalendarDate } from "./dates.js";
 import { garageMeterHistory } from "./meter-readings.js";
@@ -19,6 +19,7 @@ export const garageReceiptsSection = () =>
 
 export function renderGarageOverview(host, garage, owner, escape) {
   const example = garageExamples.get(garage.id);
+  const debt = contributionDebt(garage.id);
   const contributions = garagePaymentHistory("contributions", garage.id).entries[0];
   const light = garagePaymentHistory("electricity", garage.id).entries[0];
   const reading = garageMeterHistory(garage.id).entries[0];
@@ -47,7 +48,7 @@ export function renderGarageOverview(host, garage, owner, escape) {
     <div class="garage-payment-overview">
       <section class="panel garage-payment-card" aria-labelledby="garage-dues-heading">
         <h2 id="garage-dues-heading">Внески</h2>
-        <dl><dt>Борг за внесками</dt><dd class="garage-balance${example?.debt ? " garage-balance-due" : ""}">${example ? (example.debt ? escape(money(example.debt)) : "Боргу немає") : "Немає даних"}</dd>
+        <dl><dt>Борг за внесками</dt><dd class="garage-balance${debt ? " garage-balance-due" : ""}">${debt === null ? "Немає даних" : debt ? escape(money(debt)) : "Боргу немає"}</dd>
         <dt>Оплачено до кінця місяця</dt><dd>${example?.paidThrough ? escape(periodLabel(example.paidThrough)) : "Немає даних"}</dd>
         <dt>Остання оплата</dt><dd>${paymentDate(contributions)}</dd></dl>
         <button type="button" data-open-garage-category="Внески">Переглянути внески</button>

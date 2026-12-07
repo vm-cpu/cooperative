@@ -108,3 +108,29 @@ test("demo calculates monthly electricity charges and saves garage payments and 
   ).toHaveText("28,00");
   await expect(recorded).toHaveCount(0);
 });
+
+test("editing a receipt replaces its payment and updates the demo balance", async ({ page }) => {
+  await page.goto("/#garage/garage-02");
+  const debt = page
+    .getByText("Борг за внесками", { exact: true })
+    .locator("xpath=following-sibling::dd[1]");
+  await expect(debt).toContainText("300");
+  await page
+    .getByText("Квитанції", { exact: true })
+    .filter({ visible: true })
+    .and(page.locator("summary"))
+    .click();
+  await page.getByText("Відкрити квитанцію №Ч-003", { exact: true }).click();
+  await page.getByRole("button", { name: "Змінити дані", exact: true }).click();
+  const editor = page.getByRole("form", { name: "Редагувати квитанцію" });
+  await expect(editor.getByLabel("Сума, грн")).toHaveValue("100,00");
+  await editor.getByLabel("Сума, грн").fill("250,00");
+  await editor.getByRole("button", { name: "Зберегти квитанцію" }).click();
+  const history = page.getByRole("table", { name: "Історія квитанцій" });
+  const record = history.getByRole("row", { name: /Ч-003/ });
+  await expect(record).toHaveCount(1);
+  await expect(record).toContainText("250,00");
+  await expect(debt).toContainText("150");
+  await page.reload();
+  await expect(debt).toContainText("150");
+});

@@ -42,7 +42,36 @@ export function renderGarageReceipts(host, garage, escape, canEdit, onSave) {
   function update({ entries, available }) {
     results.innerHTML =
       (available ? "" : '<p role="status">Збережені квитанції недоступні.</p>') +
-      receiptEntries(entries, garage, escape);
+      receiptEntries(entries, garage, escape, canEdit && available);
+    for (const row of results.querySelectorAll("[data-receipt]")) {
+      const item = entries.find((receipt) => receipt.receipt === row.dataset.receipt);
+      const edit = row.querySelector("[data-edit-receipt]");
+      edit?.addEventListener("click", () => {
+        const editor = row.querySelector("[data-receipt-editor]");
+        edit.hidden = true;
+        renderReceiptEditor(
+          editor,
+          garage.id,
+          (saved) => {
+            if (!saved) {
+              editor.replaceChildren();
+              edit.hidden = false;
+              edit.focus();
+              return;
+            }
+            update(garageReceiptHistory(garage.id));
+            const refreshed = [...results.querySelectorAll("[data-receipt]")].find(
+              (entry) => entry.dataset.receipt === item.receipt,
+            );
+            refreshed.open = true;
+            refreshed.querySelector("summary").focus();
+            refreshed.querySelector("[data-edit-status]").textContent = "Квитанцію оновлено.";
+            onSave();
+          },
+          item,
+        );
+      });
+    }
   }
 
   const initial = garageReceiptHistory(garage.id);
@@ -55,7 +84,7 @@ export function renderGarageReceipts(host, garage, escape, canEdit, onSave) {
   }
 }
 
-function receiptEntries(entries, garage, escape) {
+function receiptEntries(entries, garage, escape, editable) {
   if (!entries.length) return "<p>Квитанцій ще немає.</p>";
   return `
       ${table(
@@ -79,7 +108,9 @@ function receiptEntries(entries, garage, escape) {
         <dt>Дата оплати</dt><dd>${escape(formatCalendarDate(item.date))}</dd><dt>Сума</dt><dd>${escape(money(item.amount))}</dd></dl>
         ${item.purpose === "electricity" ? meterDetailsList(item, escape) : ""}
         <p class="muted">Демонстраційна квитанція</p>
-        <div class="receipt-actions"><button type="button" disabled>Надрукувати</button></div>
+        <div class="receipt-actions"><button type="button" disabled>Надрукувати</button>
+          ${editable ? '<button type="button" class="quiet" data-edit-receipt>Змінити дані</button>' : ""}
+        </div><div data-receipt-editor></div><p role="status" data-edit-status></p>
       </details>`,
         )
         .join("")}</div>`;
