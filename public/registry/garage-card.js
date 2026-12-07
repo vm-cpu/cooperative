@@ -14,6 +14,9 @@ export const garageElectricitySection = () =>
     "<div data-electricity-meter-info><div data-meter-details></div></div><div data-garage-meter></div><div data-garage-electricity-payments></div>",
   );
 
+export const garageDocumentsSection = () =>
+  garageCategory("Документи", "<div data-garage-documents></div>");
+
 export const garageReceiptsSection = () =>
   garageCategory("Квитанції", "<div data-garage-receipts></div>");
 
@@ -70,5 +73,6 @@ export function renderGarageExample(host) {
       ${garageCategory("Внески", "<div data-garage-contributions></div>")}
       ${garageElectricitySection()}
       ${garageReceiptsSection()}
+      ${garageDocumentsSection()}
     </div>`;
 }

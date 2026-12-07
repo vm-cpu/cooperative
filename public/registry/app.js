@@ -1,3 +1,4 @@
+import { renderDemoDocuments } from "./demo-documents.js";
 import { formatCalendarDate } from "./dates.js";
 import { renderContributionResults, renderGarageContributions } from "./contributions.js";
 import { renderElectricity, renderGarageMeterReadings } from "./electricity.js";
@@ -5,6 +6,7 @@ import { renderTariffEditor } from "./electricity-tariffs.js";
 import { garageExamples } from "./garage-examples.js";
 import {
   garageCategory,
+  garageDocumentsSection,
   garageElectricitySection,
   garageReceiptsSection,
   renderGarageExample,
@@ -465,6 +467,8 @@ function garagePage(id, params, host = screen) {
     const contributions = host.querySelector("[data-garage-contributions]");
     const electricityPayments = host.querySelector("[data-garage-electricity-payments]");
     const receipts = host.querySelector("[data-garage-receipts]");
+    const documents = host.querySelector("[data-garage-documents]");
+    renderDemoDocuments(documents, g, data.ownerById.get(g.ownerId), canEditReadings, escape);
     renderMeterDetailsEditor(host.querySelector("[data-meter-details]"), id, escape);
     function updatePayments() {
       if (contributions) renderGarageContributions(contributions, id, escape);
@@ -499,7 +503,7 @@ function garagePage(id, params, host = screen) {
     <div class="garage-categories">
       ${garageCategory("Власник і орендар", "<div data-garage-people></div>")}
       ${issues.length ? `<section class="notice"><h2>Потрібно перевірити</h2><ul>${issues.map((i) => `<li>${escape(issueLabels[i.kind])}</li>`).join("")}</ul></section>` : ""}
-      ${garageCategory("Внески", "<div data-garage-contributions></div>")}${garageElectricitySection()}${canEditReadings ? garageReceiptsSection() : ""}
+      ${garageCategory("Внески", "<div data-garage-contributions></div>")}${garageElectricitySection()}${canEditReadings ? garageReceiptsSection() : ""}${garageDocumentsSection()}
     </div></div>`;
   mountGarageSections();
 }

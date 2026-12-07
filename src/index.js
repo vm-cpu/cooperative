@@ -26,7 +26,7 @@ export default {
     secured.headers.set("Referrer-Policy", "same-origin");
     secured.headers.set(
       "Content-Security-Policy",
-      "default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'self'; style-src 'self'; img-src 'self' data:; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
     );
     return secured;
   },
