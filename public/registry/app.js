@@ -118,7 +118,7 @@ function garageItem(g) {
   const ownerLine = owner
     ? `<p class="garage-owner">Власник: <strong>${escape(owner.name)}</strong></p>`
     : '<span class="owner-unknown">Без власника</span>';
-  return `<li class="record"><div><a class="record-link" data-record="${escape(g.id)}" href="${escape(detailUrl("garage", g.id))}">Гараж ${label(g)}</a>${g.provisional ? '<span class="record-meta">Умовний ряд</span>' : ""}</div><div>${ownerLine}${g.tenant ? `<p class="record-meta garage-tenant">Орендар: ${escape(g.tenant.person.name)}</p>` : ""}${g.type === "technical" ? '<span class="status neutral">Технічний бокс</span>' : ""}${g.needsNumberReview ? '<span class="status">Уточнити номер</span>' : ""}</div><a class="button quiet" href="${escape(detailUrl("garage", g.id))}" aria-label="Відкрити картку гаража ${label(g)}">Відкрити картку</a></li>`;
+  return `<li class="record"><div><a class="record-link" data-record="${escape(g.id)}" href="${escape(detailUrl("garage", g.id))}">Гараж ${label(g)}</a>${g.provisional ? '<span class="record-meta">Умовний ряд</span>' : ""}</div><div>${ownerLine}${g.tenant ? `<p class="record-meta garage-tenant">Орендар: ${escape(g.tenant.person.name)}</p>` : ""}${g.type === "technical" ? '<span class="status neutral">Технічний бокс</span>' : ""}${g.needsNumberReview ? '<span class="status">Уточнити номер</span>' : ""}</div><a class="button quiet" data-garage-preview="${escape(g.id)}" href="${escape(detailUrl("garage", g.id))}" aria-label="Відкрити картку гаража ${label(g)}">Відкрити картку</a></li>`;
 }
 function empty() {
   return '<div class="empty"><h2>Нічого не знайдено</h2><p>Спробуйте інший номер чи ім’я або скиньте фільтри.</p><button type="button" data-reset>Скинути фільтри</button></div>';
@@ -248,7 +248,7 @@ function listPage(view, params) {
     }
     const matches = filterGarages(data, values);
     const rowUrl = (row) => url("garages", { ...values, mode: "map", section: row });
-    renderMap(results, data, values, matches, cellUrl, rowUrl, openMapGarage);
+    renderMap(results, data, values, matches, cellUrl, rowUrl, openGaragePanel);
     if (values.q) results.insertAdjacentHTML("afterbegin", garageResults(values));
   };
   screen.innerHTML =
@@ -285,6 +285,39 @@ function listPage(view, params) {
     placeholder: garages ? "Наприклад, 1-01" : "Наприклад, Тестова",
   });
   if (mapMode) showMap(filters);
+  else if (garages) {
+    results.classList.add("garage-list-results");
+    results.addEventListener("click", (event) => {
+      const link = event.target.closest("[data-garage-preview]");
+      if (
+        !link ||
+        !matchMedia("(min-width: 1100px)").matches ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const garage = data.garages.find((entry) => entry.id === link.dataset.garagePreview);
+      if (!garage) return;
+      event.preventDefault();
+      results.querySelector(".list-garage-panel")?.remove();
+      const panel = document.createElement("section");
+      panel.className = "map-garage-panel list-garage-panel";
+      panel.setAttribute("aria-label", "Картка гаража");
+      panel.tabIndex = -1;
+      results.append(panel);
+      const close = () => {
+        panel.remove();
+        link.focus({ preventScroll: true });
+      };
+      panel.addEventListener("keydown", (key) => {
+        if (key.key === "Escape") close();
+      });
+      openGaragePanel(garage, panel, close);
+    });
+  }
   const update = () => {
     const values = new FormData(form);
     const next = {
@@ -419,7 +452,7 @@ function billingPage(view, params) {
   update();
 }
 
-function openMapGarage(garage, panel, close) {
+function openGaragePanel(garage, panel, close) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "quiet";

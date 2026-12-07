@@ -245,7 +245,7 @@ main:focus {
   justify-content: space-between;
   align-items: start;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.8rem;
 }
 .eyebrow {
   text-transform: uppercase;
@@ -269,8 +269,8 @@ main:focus {
   background: white;
   border: 1px solid var(--line);
   border-radius: 0.65rem;
-  padding: 1.1rem;
-  margin: 1rem 0;
+  padding: 0.7rem 0.85rem;
+  margin: 0.7rem 0;
 }
 .row-filter {
   max-width: 18rem;
@@ -322,7 +322,7 @@ main:focus {
   background: white;
   border: 1px solid var(--line);
   border-radius: 0.55rem;
-  padding: 1rem 1.1rem;
+  padding: 0.65rem 0.85rem;
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr) auto;
   gap: 0.5rem 1.1rem;
@@ -386,7 +386,7 @@ main:focus {
   background: white;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
-  padding: 1.2rem;
+  padding: 0.8rem;
   overflow-wrap: anywhere;
 }
 .panel .button {
@@ -418,8 +418,8 @@ dd {
 .details dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 1rem;
-  margin: 1rem 0;
+  gap: 0.45rem 0.8rem;
+  margin: 0.55rem 0;
 }
 .detail-section {
   margin: 1rem 0;
@@ -508,7 +508,7 @@ label {
 }
 @media (min-width: 1200px) {
   main {
-    padding: 2rem 2.5rem;
+    padding: 1.2rem 1.65rem;
   }
 }
 @media (max-width: 1000px) {
@@ -624,8 +624,8 @@ label {
   }
   .record {
     grid-template-columns: 1fr;
-    padding: 0.9rem;
-    gap: 0.4rem;
+    padding: 0.65rem;
+    gap: 0.3rem;
   }
   .record > .button {
     justify-self: stretch;
@@ -970,7 +970,7 @@ label {
 }
 
 .garage-category-body {
-  padding: 0.8rem;
+  padding: 0.55rem 0.7rem;
   overflow-wrap: anywhere;
 }
 
@@ -1288,4 +1288,43 @@ label {
   max-width: 100%;
   max-height: 65dvh;
   margin-bottom: 0.5rem;
+}
+
+.directory-home {
+  display: none;
+}
+@media (min-width: 1100px) {
+  #text-size {
+    display: none;
+  }
+  .layout:has(.directory-panel) {
+    max-width: none;
+  }
+  .directory-home {
+    display: inline-flex;
+    flex: none;
+    margin: 0.35rem 0.65rem;
+    border-radius: 0.25rem;
+  }
+  .directory-panel #directory-search {
+    width: clamp(15rem, 24%, 23rem);
+  }
+  .directory-panel .nav-caption {
+    display: none;
+  }
+  .garage-list-results:has(.list-garage-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.55fr);
+    column-gap: 1rem;
+    align-items: start;
+  }
+  .garage-list-results > :not(.list-garage-panel) {
+    grid-column: 1;
+  }
+  .list-garage-panel {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: calc(var(--directory-height, 0px) + 0.5rem);
+  }
 }
