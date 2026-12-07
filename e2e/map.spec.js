@@ -168,14 +168,15 @@ test("map zoom and rotation preserve a searched garage at the center; drag and r
 test("a row page opens the shared garage card and restores its part", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 820 });
   await page.goto("/#garages?mode=map");
-  await page.getByRole("link", { name: "Ряд 4", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Ряд 4", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ряд 1", exact: true }).click();
   await page.getByRole("link", { name: "Наступна" }).click();
-  const slot = page.getByRole("link", { name: "Гараж 4-45", exact: true });
+  const slot = page.getByRole("link", { name: "Гараж 1-8", exact: true });
   await slot.click();
-  await expect(page.locator("h1")).toHaveText("Гараж 4-45");
+  await expect(page.locator("h1")).toHaveText("Гараж 1-8");
   await expect(page.locator("summary").filter({ hasText: "Квитанції" })).toBeVisible();
   await page.getByRole("link", { name: "Повернутися до ряду" }).click();
-  await expect(page.getByRole("heading", { name: /Ряд 4 · Частина 2/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Ряд 1 · Частина 2/ })).toBeVisible();
   await expect(slot).toBeFocused();
   expect(
     (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
