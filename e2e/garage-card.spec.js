@@ -13,12 +13,19 @@ test("five garages have complete examples and basic cards accept contributions a
       "Внески",
       "Світло",
       "Квитанції",
+      "Документи",
     ]);
   }
   await page.goto("/#garage/garage-04");
   await expect(page.getByRole("heading", { name: "Про гараж" })).toBeVisible();
   const categories = page.locator(".garage-category > summary");
-  await expect(categories).toHaveText(["Власник і орендар", "Внески", "Світло", "Квитанції"]);
+  await expect(categories).toHaveText([
+    "Власник і орендар",
+    "Внески",
+    "Світло",
+    "Квитанції",
+    "Документи",
+  ]);
   await categories.filter({ hasText: "Світло" }).click();
   await expect(page.getByText("Показників лічильника ще немає.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Внести показники" })).toBeVisible();

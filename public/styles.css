@@ -1262,3 +1262,30 @@ label {
     max-height: none;
   }
 }
+
+.demo-document-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+}
+.demo-document-list li {
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.45rem;
+}
+.document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+[data-garage-documents] .demo-dialog {
+  width: min(38rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 1rem);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+[data-garage-documents] .demo-dialog img {
+  display: block;
+  max-width: 100%;
+  max-height: 65dvh;
+  margin-bottom: 0.5rem;
+}
